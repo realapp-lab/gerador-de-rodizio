@@ -32,6 +32,11 @@ footer.by{text-align:center;color:var(--mu);font-size:13px;padding:6px 12px 14px
 #fim[hidden]{display:none}
 #dlgimg{position:fixed;inset:0;z-index:30;background:rgba(40,20,35,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 #dlgimg .box{background:#fff;border-radius:20px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#dlgimg .box.preview-box{max-width:1050px;max-height:96vh}
+#dlgimg .zoom-tools{display:flex;align-items:center;justify-content:center;gap:8px}
+#dlgimg .preview-stage{height:65vh;min-height:240px;overflow:auto;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:12px;background:#fdf8fb;touch-action:pan-x pan-y}
+#dlgimg .preview-stage img{display:block;max-width:none;max-height:none;flex:0 0 auto}
+@media(max-width:600px){#dlgimg .box.preview-box{padding:12px}#dlgimg .preview-stage{height:58vh}}
 #dlgimg h2{margin:0}#dlgimg .ms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#dlgimg .ms button{padding:9px 2px;font-size:14px}
 @media print{#dlgimg{display:none!important}}
 #fim img{width:120px;height:120px;border-radius:50%;object-fit:cover;object-position:38% 28%;border:3px solid var(--h1)}
@@ -183,7 +188,8 @@ function gerar(c){
  if(!n||!k)return{meses,proximo:null,L,K,k,n,proxMeia:0,proxRJM:0};
  for(const d=new Date(c.ano,ini,1);d.getFullYear()===c.ano;d.setDate(d.getDate()+1)){
   const m=d.getMonth(),dia=d.getDate(),w=(d.getDay()+6)%7,M=meses[m],sem=DIAS[w];
-  if(c.ensaios[m]>0&&dia===+c.ensaios[m])M.linhas.push({dia,sem,ens:true});
+  if(c.ensaiosTipo==='recorrente'&&w===+c.ensaioDiaSemana&&Math.floor((dia-1)/7)+1===+c.ensaioOrdem)M.linhas.push({dia,sem,ens:true});
+  else if(c.ensaiosTipo!=='recorrente'&&c.ensaios[m]>0&&dia===+c.ensaios[m])M.linhas.push({dia,sem,ens:true});
   const ct=c.dias[w],rd=rj&&rj[w];
   if(!ct&&!rd)continue;
   const ln={dia,sem};
@@ -200,7 +206,7 @@ function gerar(c){
  return{meses,proximo:pos?(pos===L?1:pos+1):null,L,K,k,n,proxMeia:lm.length?mc%lm.length:0,proxRJM:jc%pj.length}}
 /*END*/
 const anoPadrao=()=>{const t=new Date(),f=new Date(t.getTime()+46*864e5);return f.getFullYear()===t.getFullYear()?t.getFullYear():t.getFullYear()+1};
-const PAD=()=>({local:'',ano:anoPadrao(),mes:1,seq:'',nomes:['Organista A','Organista B','Organista C'],nomesMeia:[],nomesRJM:[],dias:[0,0,0,1,0,1,1].map(Boolean),meia:false,rjm:false,rjmDias:[0,0,0,0,0,0,1].map(Boolean),seqMeia:0,seqRJM:0,ensaios:Array(12).fill(''),bat:Array(12).fill(''),ceias:'',fones:{},outros:''});
+const PAD=()=>({local:'',ano:anoPadrao(),mes:1,seq:'',nomes:['Organista A','Organista B','Organista C'],nomesMeia:[],nomesRJM:[],dias:[0,0,0,1,0,1,1].map(Boolean),meia:false,rjm:false,rjmDias:[0,0,0,0,0,0,1].map(Boolean),seqMeia:0,seqRJM:0,ensaios:Array(12).fill(''),ensaiosTipo:'data',ensaioOrdem:1,ensaioDiaSemana:5,bat:Array(12).fill(''),ceias:'',fones:{},outros:''});
 let S=PAD(),DB=null,tm=0,sujo=false,R,relAno=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -253,12 +259,13 @@ $('#nomesRJM').oninput=e=>{const v=lista(e.target.value);
 function extras(){
  const T=todos(S);
  $('#p-extras').innerHTML=`
- <div class="card"><h2>Ensaios (somente o dia do mês)</h2><div class="g3">${MESES.map((m,i)=>`<div><label>${m}</label><input type="number" inputmode="numeric" min="1" max="31" data-k="ensaios" data-i="${i}" value="${esc(S.ensaios[i])}"></div>`).join('')}</div></div>
+ <div class="card"><h2>Ensaios</h2><label for="ensaio-modo">Como deseja agendar?</label><select id="ensaio-modo"><option value="data"${S.ensaiosTipo!=='recorrente'?' selected':''}>Data específica em cada mês</option><option value="recorrente"${S.ensaiosTipo==='recorrente'?' selected':''}>Repetir no mesmo dia da semana todo mês</option></select><div id="ensaio-datas"${S.ensaiosTipo==='recorrente'?' hidden':''}><p class="pt">Informe o dia do mês para cada ensaio, como já fazia.</p><div class="g3">${MESES.map((m,i)=>`<div><label>${m}</label><input type="number" inputmode="numeric" min="1" max="31" data-k="ensaios" data-i="${i}" value="${esc(S.ensaios[i])}"></div>`).join('')}</div></div><div id="ensaio-regra"${S.ensaiosTipo!=='recorrente'?' hidden':''}><p class="pt">O ensaio será inserido automaticamente em todos os meses.</p><div class="g2"><div><label for="ensaio-ordem">Qual ocorrência?</label><select id="ensaio-ordem" data-k="ensaioOrdem">${[1,2,3,4].map(n=>`<option value="${n}"${(+S.ensaioOrdem||1)===n?' selected':''}>${n}º</option>`).join('')}</select></div><div><label for="ensaio-dia">Dia da semana</label><select id="ensaio-dia" data-k="ensaioDiaSemana">${DIAS.map((d,i)=>`<option value="${i}"${(+S.ensaioDiaSemana||0)===i?' selected':''}>${['segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado','domingo'][i]}</option>`).join('')}</select></div></div></div></div>
  <div class="card"><h2>Batismos de ${S.ano} (organista do mês)</h2><datalist id="dl">${T.map(n=>`<option value="${esc(pc(n))}">`).join('')}</datalist><div class="g3">${MESES.map((m,i)=>`<div><label>${m}</label><input list="dl" data-k="bat" data-i="${i}" value="${esc(S.bat[i])}"></div>`).join('')}</div></div>
  <div class="card"><h2>Santas ceias de ${S.ano}</h2><label>Organistas (uma por linha, ex.: Páscoa – Maria)</label><textarea data-k="ceias">${esc(S.ceias)}</textarea></div>
  <div class="card"><h2>Telefones das organistas</h2>${T.map(n=>`<label>${esc(pc(n))}</label><input type="tel" data-f="${esc(n)}" value="${esc(S.fones[n]||'')}">`).join('')}
  <label>Outros telefones (encarregado, cooperador…)</label><textarea data-k="outros">${esc(S.outros)}</textarea></div>`}
 $('#p-extras').oninput=e=>{const t=e.target;if(t.dataset.f!=null)S.fones[t.dataset.f]=t.value;else if(t.dataset.i!=null)S[t.dataset.k][t.dataset.i]=t.value;else S[t.dataset.k]=t.value;save()};
+$('#p-extras').onchange=e=>{const t=e.target;if(t.id==='ensaio-modo'){S.ensaiosTipo=t.value;extras();save()}else if(t.dataset.k==='ensaioOrdem'||t.dataset.k==='ensaioDiaSemana'){S[t.dataset.k]=+t.value;save()}};
 /* ---- Blocos de exibição (usados no Rodízio e no Relatório) ---- */
 function colunas(d,g){const meia=!!d.meia,rjm=!!d.rjm&&g.meses.some(M=>M.linhas.some(l=>l.rjm));return{meia,rjm,n:3+(meia?1:0)+(rjm?1:0)}}
 function cartoes(d,g,bat=true){const c=colunas(d,g);
@@ -309,7 +316,7 @@ async function imagem(d,g,ms,nk,W,exOn){
  const exH=ex.reduce((s,[t,l])=>s+64+l.length*30,0);
  const rows=[];for(let i=0;i<ms.length;i+=nk)rows.push(ms.slice(i,i+nk));
  const H=Math.round(P+HEAD+rows.reduce((s,r)=>s+Math.max(...r.map(hc))+GAP,0)+exH+P);
- const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const cv=document.createElement('canvas'),escala=2;cv.width=W*escala;cv.height=H*escala;const x=cv.getContext('2d');x.scale(escala,escala);
  const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)};
  const fit=(t,mw,px,wt)=>{let s=px;do{x.font=`${wt} ${s}px ${F}`;s--}while(x.measureText(t).width>mw&&s>12)};
  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';
@@ -355,9 +362,18 @@ function compartilhar(d,g){
  o.onclick=async e=>{if(ocupado)return;if(e.target===o){o.remove();return}
   const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;if(m==='x'){o.remove();return}
   ocupado=true;$('#dst').textContent='Gerando imagem…';
-  try{const f=m==='all'?await imagem(d,g,ms,3,1500,true):await imagem(d,g,[g.meses[+m]],1,800,false);o.remove();await enviarArq([f])}
+  try{const f=m==='all'?await imagem(d,g,ms,3,1500,true):await imagem(d,g,[g.meses[+m]],1,800,false);o.remove();mostrarImagem(f)}
   catch(err){ocupado=false;const s=$('#dst');if(s)s.textContent='Não foi possível gerar a imagem.'}};
  document.body.appendChild(o)}
+function mostrarImagem(f){
+ const url=URL.createObjectURL(f),o=document.createElement('div');o.id='dlgimg';
+ o.innerHTML=`<div class="box preview-box" role="dialog" aria-label="Visualizar imagem do rodízio"><h2>Visualizar imagem</h2><div class="zoom-tools"><button type="button" class="sec" data-z="menos" aria-label="Diminuir zoom">−</button><span id="zoom-label" class="pt">100%</span><button type="button" class="sec" data-z="mais" aria-label="Aumentar zoom">+</button><button type="button" class="sec" data-z="ajustar">Ajustar</button></div><div class="preview-stage"><img id="imagem-preview" alt="${esc(f.name)}"></div><div class="bar" style="justify-content:center;margin:0"><button type="button" id="imagem-baixar">Baixar imagem</button><button type="button" class="sec" id="imagem-compartilhar">Compartilhar</button><button type="button" class="sec" id="imagem-fechar">Fechar</button></div><div id="imagem-aviso" class="pt" style="text-align:center"></div></div>`;
+ document.body.appendChild(o);const img=o.querySelector('#imagem-preview'),stage=o.querySelector('.preview-stage'),label=o.querySelector('#zoom-label');let zoom=1;
+ const aplicar=()=>{if(!img.naturalWidth)return;const base=Math.min(stage.clientWidth/img.naturalWidth,stage.clientHeight/img.naturalHeight,1),s=base*zoom;img.style.width=Math.round(img.naturalWidth*s)+'px';img.style.height=Math.round(img.naturalHeight*s)+'px';label.textContent=Math.round(zoom*100)+'%'};
+ img.onload=aplicar;img.src=url;
+ const fechar=()=>{o.remove();URL.revokeObjectURL(url)};
+ o.onclick=e=>{if(e.target===o||e.target.id==='imagem-fechar'){fechar();return}const b=e.target.closest('[data-z]');if(b){if(b.dataset.z==='mais')zoom=Math.min(4,zoom*1.25);else if(b.dataset.z==='menos')zoom=Math.max(.5,zoom/1.25);else zoom=1;aplicar()}else if(e.target.id==='imagem-baixar'){baixarArq(f);o.querySelector('#imagem-aviso').textContent='Download iniciado.'}else if(e.target.id==='imagem-compartilhar')enviarArq([f])};
+}
 async function mudarAno(v){
  if(!(v>=2000&&v<=2100)||v===S.ano)return;await grava();
  const rec=await tx('anos','readonly',s=>s.get(v)),cont=R&&R.proximo&&v===S.ano+1;

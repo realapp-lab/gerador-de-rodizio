@@ -37,3 +37,7 @@ npx cap open android      # Android Studio > Build > Build APK(s)
 - Ao usar **Próximo ano**, a sequência das organistas de meia-hora e de jovens e menores também continua de onde parou.
 - Visual novo, mais delicado (tons de rosa e lilás, claro e escuro).
 - Se você já instalou o app, feche e abra de novo (ou limpe o cache) para pegar a versão nova. Os dados já guardados continuam.
+
+## Atualizações desta versão
+- A imagem do rodízio é exportada em alta resolução (2×) e abre numa prévia com controles para ampliar/reduzir, baixar e compartilhar.
+- Em Extras > Ensaios, escolha datas específicas por mês ou uma regra recorrente para todo mês (1º a 4º dia da semana escolhido).
